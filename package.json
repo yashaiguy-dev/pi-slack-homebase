@@ -1,0 +1,41 @@
+{
+  "name": "@psr/pi-slack-homebase",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Slack homebase extension for Pi Coding Agent",
+  "keywords": [
+    "pi-package"
+  ],
+  "files": [
+    "AGENTS.md",
+    "README.md",
+    "USER_SETUP_GUIDE.md",
+    "slack-app-manifest.json",
+    "extensions/",
+    "scripts/"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/slack-homebase.ts"
+    ]
+  },
+  "scripts": {
+    "configure": "node scripts/configure-settings.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "start": "node scripts/daemon.mjs",
+    "launchd:install": "bash scripts/install-launchd.sh",
+    "launchd:uninstall": "bash scripts/uninstall-launchd.sh",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^0.75.4",
+    "@types/node": "^24.0.0",
+    "typebox": "^1.1.38",
+    "typescript": "^5.9.3"
+  }
+}
