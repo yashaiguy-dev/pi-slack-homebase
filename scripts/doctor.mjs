@@ -42,7 +42,14 @@ const cwd = cfg.cwd ? path.resolve(cfg.cwd) : process.cwd();
 if (fs.existsSync(cwd)) pass(`agent cwd exists: ${cwd}`);
 else fail(`agent cwd does not exist: ${cwd}`);
 
-const pi = spawnSync("pi", ["--version"], { encoding: "utf8" });
+let pi = spawnSync("pi", ["--version"], { encoding: "utf8" });
+if (pi.status !== 0) {
+  let localPiPath = path.resolve(os.platform() === "win32" ? "node_modules/.bin/pi.cmd" : "node_modules/.bin/pi");
+  if (os.platform() === "win32") {
+    localPiPath = `"${localPiPath}"`;
+  }
+  pi = spawnSync(localPiPath, ["--version"], { encoding: "utf8", shell: true });
+}
 if (pi.status === 0) pass(`pi found: ${pi.stdout.trim() || pi.stderr.trim()}`);
 else fail("pi command not found or failed");
 
