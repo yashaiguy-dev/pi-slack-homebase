@@ -1,0 +1,29 @@
+version: "3.9"
+
+services:
+  pi-slack-homebase:
+    build: .
+    container_name: pi-slack-homebase
+    restart: unless-stopped
+    environment:
+      # Required credentials — put real values in a .env file (gitignored).
+      # Never commit real tokens here.
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
+      # Optional: restrict access — "U123,U456"
+      AUTHORIZED_USERS: ${AUTHORIZED_USERS:-}
+      # Optional: channel for pi slack tools
+      SLACK_DEFAULT_CHANNEL: ${SLACK_DEFAULT_CHANNEL:-}
+      # Optional: working directory Pi operates in (mounted at /workspace)
+      PI_SLACK_HOMEBASE_CWD: ${PI_SLACK_HOMEBASE_CWD:-/workspace}
+      # Optional: timezone for log timestamps
+      TZ: ${TZ:-UTC}
+    volumes:
+      # Agent config (settings.json will be read from here)
+      - pi-agent-config:/home/pi/.pi/agent
+      # The workspace Pi will operate in
+      - ./workspace:/workspace
+    working_dir: /workspace
+
+volumes:
+  pi-agent-config:

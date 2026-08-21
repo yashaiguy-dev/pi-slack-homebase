@@ -26,7 +26,12 @@
     "start": "node scripts/daemon.mjs",
     "launchd:install": "bash scripts/install-launchd.sh",
     "launchd:uninstall": "bash scripts/uninstall-launchd.sh",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "docker:build": "docker compose build",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "docker:restart": "docker compose restart"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
@@ -37,5 +42,8 @@
     "@types/node": "^24.0.0",
     "typebox": "^1.1.38",
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "sharp": "^0.35.3"
   }
 }
