@@ -3,5 +3,9 @@ node_modules/
 *.tgz
 .DS_Store
 .env
+.env.*
+!.env.example
 logs/
 *.log
+workspace/
+_archive/

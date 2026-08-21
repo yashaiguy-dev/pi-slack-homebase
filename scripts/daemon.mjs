@@ -145,6 +145,7 @@ class SlackHomebaseDaemon {
     this.socket = null;
     this.botUserId = null;
     this.stopping = false;
+    this.reconnectTimer = null;
     for (const [threadTs, state] of Object.entries(this.state.threads)) {
       this.threads.set(threadTs, { state, queue: [], busy: false, stopped: false });
     }
@@ -499,16 +500,31 @@ class SlackHomebaseDaemon {
   }
 
   async connect() {
-    const opened = await this.slack("apps.connections.open", {}, this.settings.appToken);
-    this.socket?.close();
-    this.socket = new WebSocket(opened.url);
-    this.socket.addEventListener("open", () => log("Slack Socket Mode connected"));
-    this.socket.addEventListener("message", (event) => void this.handleFrame(String(event.data)).catch((err) => log("frame failed", err)));
-    this.socket.addEventListener("close", () => {
-      log("Slack socket closed");
-      if (!this.stopping) setTimeout(() => void this.connect().catch((err) => log("reconnect failed", err)), 3000);
-    });
-    this.socket.addEventListener("error", () => log("Slack socket error"));
+    if (this.stopping) return;
+    try {
+      const opened = await this.slack("apps.connections.open", {}, this.settings.appToken);
+      this.socket?.close();
+      this.socket = new WebSocket(opened.url);
+      this.socket.addEventListener("open", () => log("Slack Socket Mode connected"));
+      this.socket.addEventListener("message", (event) => void this.handleFrame(String(event.data)).catch((err) => log("frame failed", err)));
+      this.socket.addEventListener("close", () => {
+        log("Slack socket closed");
+        this.scheduleReconnect();
+      });
+      this.socket.addEventListener("error", () => log("Slack socket error"));
+    } catch (err) {
+      log("Slack connection failed", err);
+      this.scheduleReconnect();
+    }
+  }
+
+  scheduleReconnect() {
+    if (this.stopping) return;
+    if (this.reconnectTimer) return;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      void this.connect();
+    }, 5000);
   }
 
   async start() {
@@ -523,6 +539,8 @@ class SlackHomebaseDaemon {
 
   async stop() {
     this.stopping = true;
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
     this.socket?.close();
     for (const runtime of this.threads.values()) {
       runtime.unsubscribe?.();

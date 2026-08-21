@@ -1,0 +1,19 @@
+# Never send credentials or local state into the image build context
+.git
+.env
+.env.*
+!.env.example
+
+# Node / build artifacts
+node_modules/
+.npm-cache/
+*.tgz
+
+# Local runtime state
+logs/
+*.log
+workspace/
+daemon-*.log
+
+# OS noise
+.DS_Store

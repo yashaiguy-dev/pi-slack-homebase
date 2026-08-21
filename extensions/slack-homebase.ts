@@ -693,28 +693,39 @@ export default function slackHomebase(pi: ExtensionAPI) {
 
   async function connectSlackSocket(): Promise<void> {
     if (shuttingDown || !botToken || !appToken) return;
-    const opened = await slackApi("apps.connections.open", {}, appToken);
-    socket?.close();
-    socket = new WebSocket(opened.url);
-    socket.addEventListener("open", () => {
-      extensionCtx?.ui.setStatus("slack-homebase", "Slack connected");
-    });
-    socket.addEventListener("message", (event) => {
-      void handleSocketFrame(String(event.data)).catch((err) => {
-        console.error(`[slack-homebase] frame failed: ${String(err)}`);
+    try {
+      const opened = await slackApi("apps.connections.open", {}, appToken);
+      socket?.close();
+      socket = new WebSocket(opened.url);
+      socket.addEventListener("open", () => {
+        extensionCtx?.ui.setStatus("slack-homebase", "Slack connected");
       });
-    });
-    socket.addEventListener("close", () => {
-      extensionCtx?.ui.setStatus("slack-homebase", "Slack reconnecting");
-      if (!shuttingDown) {
-        reconnectTimer = setTimeout(() => {
-          void connectSlackSocket().catch((err) => console.error(`[slack-homebase] reconnect failed: ${String(err)}`));
-        }, 3000);
-      }
-    });
-    socket.addEventListener("error", () => {
+      socket.addEventListener("message", (event) => {
+        void handleSocketFrame(String(event.data)).catch((err) => {
+          console.error(`[slack-homebase] frame failed: ${String(err)}`);
+        });
+      });
+      socket.addEventListener("close", () => {
+        extensionCtx?.ui.setStatus("slack-homebase", "Slack reconnecting");
+        scheduleReconnect();
+      });
+      socket.addEventListener("error", () => {
+        extensionCtx?.ui.setStatus("slack-homebase", "Slack error");
+      });
+    } catch (err) {
       extensionCtx?.ui.setStatus("slack-homebase", "Slack error");
-    });
+      console.error(`[slack-homebase] connection failed: ${String(err)}`);
+      scheduleReconnect();
+    }
+  }
+
+  function scheduleReconnect() {
+    if (shuttingDown) return;
+    if (reconnectTimer) return;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      void connectSlackSocket().catch((err) => console.error(`[slack-homebase] reconnect failed: ${String(err)}`));
+    }, 5000);
   }
 
   pi.on("session_start", async (_event, ctx) => {
